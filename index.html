@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ELIZA型 対話システム</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 640px;
+      margin: 40px auto;
+      padding: 0 16px;
+      background: #f5f7fa;
+      color: #222;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 12px;
+    }
+    #chat-log {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 16px;
+      height: 360px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+    .msg {
+      margin: 8px 0;
+      line-height: 1.5;
+    }
+    .user {
+      text-align: right;
+      color: #0b57d0;
+    }
+    .bot {
+      text-align: left;
+      color: #1b5e20;
+    }
+    #chat-form {
+      display: flex;
+      gap: 8px;
+    }
+    #user-input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      background: #0b57d0;
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>ELIZA型 対話システム</h1>
+  <div id="chat-log"></div>
+  <form id="chat-form">
+    <input id="user-input" type="text" placeholder="メッセージを入力してください..." autocomplete="off" required />
+    <button type="submit">送信</button>
+  </form>
+
+  <script>
+    // 優先度（priority）が高いルールが先に選ばれるELIZA風の例
+    const rules = [
+      {
+        priority: 10,
+        keywords: ["眠い", "疲れた", "つかれた", "だるい"],
+        replies: [
+          "「{match}」と感じているのですね。今日は無理をしすぎていませんか？",
+          "なぜ「{match}」と思うようになったのでしょうか？"
+        ]
+      },
+      {
+        priority: 8,
+        keywords: ["課題", "レポート", "試験", "テスト", "授業"],
+        replies: [
+          "「{match}」について、今いちばん気になっていることは何ですか？",
+          "「{match}」を進めるうえで、どこで迷っていますか？"
+        ]
+      },
+      {
+        priority: 6,
+        keywords: ["好き", "嫌い", "楽しい", "不安"],
+        replies: [
+          "「{match}」という気持ちは、どんなときに強くなりますか？",
+          "そう感じるきっかけを教えていただけますか？"
+        ]
+      }
+    ];
+
+    // どのキーワードにも一致しなかったときのフォールバック応答
+    const fallbackReplies = [
+      "なるほど。「{input}」ということですね。もう少し詳しく教えてください。",
+      "それについて、あなたはどのように考えていますか？",
+      "話してくださりありがとうございます。ほかに気になっていることはありますか？"
+    ];
+
+    const chatLog = document.getElementById("chat-log");
+    const chatForm = document.getElementById("chat-form");
+    const userInput = document.getElementById("user-input");
+
+    function appendMessage(sender, text, className) {
+      const div = document.createElement("div");
+      div.className = `msg ${className}`;
+      div.textContent = `${sender}：${text}`;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateReply(inputText) {
+      const trimmed = inputText.trim();
+      const sortedRules = [...rules].sort((a, b) => b.priority - a.priority);
+
+      for (const rule of sortedRules) {
+        for (const kw of rule.keywords) {
+          if (trimmed.includes(kw)) {
+            const template = pickRandom(rule.replies);
+            return template.replaceAll("{match}", kw);
+          }
+        }
+      }
+
+      const fallback = pickRandom(fallbackReplies);
+      return fallback.replaceAll("{input}", trimmed);
+    }
+
+    appendMessage("ELIZA", "こんにちは。いま考えていることや気になっていることを入力してみてください。", "bot");
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = userInput.value;
+      if (!text.trim()) return;
+
+      appendMessage("あなた", text, "user");
+      const reply = generateReply(text);
+      appendMessage("ELIZA", reply, "bot");
+
+      userInput.value = "";
+      userInput.focus();
+    });
+  </script>
+</body>
+</html>
